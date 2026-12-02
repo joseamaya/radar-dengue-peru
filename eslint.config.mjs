@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Vendor: worker minificado de MapLibre servido como estático.
+    "public/maplibre/**",
+    "public/data/**",
   ]),
 ]);
 

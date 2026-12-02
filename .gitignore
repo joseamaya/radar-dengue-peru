@@ -39,3 +39,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# datos crudos (descargables)
+/data/raw/*.csv
+/data/raw/*.part
+
+# python
+__pycache__/
+*.pyc
