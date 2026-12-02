@@ -8,6 +8,11 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
 
 jobs:
   update:
@@ -45,14 +50,27 @@ jobs:
           python etl/build.py
           python etl/validate.py
 
-      - name: Publicar cambios
+      - name: Abrir PR con los datos actualizados
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add public/data data/raw/sala_2026.json
           if git diff --cached --quiet; then
             echo "Sin cambios en los datos."
-          else
-            git commit -m "chore(data): actualizar tablero de dengue"
-            git push
+            exit 0
           fi
+
+          branch="data/update-${{ github.run_id }}"
+          git checkout -b "$branch"
+          git commit -m "chore(data): actualizar tablero de dengue"
+          git push origin "$branch"
+
+          gh pr create \
+            --base main \
+            --head "$branch" \
+            --title "chore(data): actualizar tablero de dengue" \
+            --body "Actualización automática de la Sala Situacional y del histórico. Se mergea cuando el CI esté en verde."
+
+          gh pr merge "$branch" --auto --squash --delete-branch
