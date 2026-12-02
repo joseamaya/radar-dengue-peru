@@ -2,6 +2,8 @@
 
 Tablero web interactivo para explorar el estado del dengue en el Perú, región por región. Incluye mapa coroplético, indicadores nacionales y regionales, tendencia semanal, perfil por edad y sexo, formas clínicas y descarga de datos.
 
+**Demo en vivo:** https://radar-dengue-peru.vercel.app
+
 **Fuentes:** Sala Situacional de Enfermedades Metaxénicas (CDC Perú / MINSA), microdatos abiertos de vigilancia de dengue y población INEI 2024.
 
 > Los datos son provisionales y la fuente oficial publica **semanalmente**. El tablero muestra siempre la semana epidemiológica y la fecha de corte; no es un flujo en tiempo real.
