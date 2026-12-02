@@ -34,7 +34,6 @@ TABLES = {
 }
 
 CHARTS = [
-    "ten-fig01-echart",  # ranking de departamentos (2026)
     "ten-fig02a-echart",  # casos semanales por diagnóstico 2021-2026
     "ten-fig02b-echart",  # casos acumulados por año 2023-2026
     "ten-fig03a-echart",  # pirámide de edad 2026
@@ -49,11 +48,16 @@ def read_tables(page) -> dict:
           document.querySelectorAll('.rt-table').forEach(t => {
             const host = t.closest('[data-reactable-output]');
             if (!host) return;
+            const rows = Array.from(t.querySelectorAll('.rt-tr-group')).map(g =>
+              Array.from(g.querySelectorAll('.rt-td')).map(c => c.innerText.trim())
+            );
+            // Las regiones con 0 casos pueden variar de orden entre renders.
+            if (['ten-tbl06a-tbl', 'ten-tbl06b-tbl', 'ten-tbl06c-tbl'].includes(host.id)) {
+              rows.sort((a, b) => (a[0] || '').localeCompare(b[0] || ''));
+            }
             out[host.id] = {
               headers: Array.from(t.querySelectorAll('.rt-th')).map(h => h.innerText.trim()),
-              rows: Array.from(t.querySelectorAll('.rt-tr-group')).map(g =>
-                Array.from(g.querySelectorAll('.rt-td')).map(c => c.innerText.trim())
-              )
+              rows
             };
           });
           return out;
@@ -71,18 +75,11 @@ def read_charts(page) -> dict:
             const inst = echarts.getInstanceByDom(el);
             if (!inst) { out[id] = null; continue; }
             const o = inst.getOption() || {};
-            let xa = o.xAxis || [];
-            if (!Array.isArray(xa)) xa = [xa];
             out[id] = {
               series: (o.series || []).map(s => ({
                 name: s.name,
                 type: s.type,
                 data: s.data
-              })),
-              xAxis: xa.filter(Boolean).map(x => ({
-                type: x.type,
-                name: x.name,
-                data: x.data || []
               }))
             };
           }
@@ -104,7 +101,12 @@ def main() -> int:
         # La app carga los gráficos de la pestaña inicial de forma diferida.
         try:
             page.wait_for_function(
-                "() => window.echarts && echarts.getInstanceByDom(document.getElementById('ten-fig02a-echart'))",
+                """() => window.echarts && [
+                  'ten-fig02a-echart',
+                  'ten-fig02b-echart',
+                  'ten-fig03a-echart',
+                  'ten-fig03b-echart'
+                ].every(id => echarts.getInstanceByDom(document.getElementById(id)))""",
                 timeout=90_000,
             )
         except Exception:
@@ -163,8 +165,21 @@ def main() -> int:
         "cutoffDate": cutoff,
         "tables": tables,
         "charts": charts,
-        "bodyText": body_text[:20_000],
     }
+
+    # Evita PRs vacíos: si la sala no cambió, conservamos el snapshot anterior.
+    def comparable(data: dict) -> dict:
+        return {key: value for key, value in data.items() if key != "scrapedAt"}
+
+    if RAW.exists():
+        try:
+            previous = json.loads(RAW.read_text(encoding="utf-8"))
+            if comparable(previous) == comparable(payload):
+                print("Sin cambios en la sala situacional; se conserva el snapshot.")
+                print(f"   semana={payload['epidemiologicalWeek']} corte={payload['cutoffDate']}")
+                return 0
+        except (OSError, ValueError):
+            pass
 
     tmp = RAW.with_suffix(".tmp")
     tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")

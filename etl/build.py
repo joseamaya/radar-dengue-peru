@@ -418,7 +418,7 @@ def build_history(regions: dict) -> tuple[dict, dict]:
     for year, weeks in national_weekly.items():
         national_yearly_csv[year] = sum(weeks.values())
 
-    return {"weekly": national_series, "yearlyCsv": dict(sorted(national_yearly_csv.items()))}, dict(regions)
+    return {"weekly": national_series, "yearlyCsv": {str(year): total for year, total in sorted(national_yearly_csv.items())}}, dict(regions)
 
 
 def main() -> int:
@@ -515,13 +515,30 @@ def main() -> int:
 
     payload = {"meta": meta, "national": national, "regions": out_regions, "history": history}
 
+    # Evita PRs vacíos: comparamos todo salvo la fecha de generación.
+    def comparable(data: dict) -> dict:
+        copy = dict(data)
+        copy["meta"] = {key: value for key, value in data["meta"].items() if key != "generatedAt"}
+        return copy
+
+    changed = True
+    if OUT_JSON.exists():
+        try:
+            previous = json.loads(OUT_JSON.read_text(encoding="utf-8"))
+            changed = comparable(previous) != comparable(payload)
+        except (OSError, ValueError):
+            changed = True
+
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    tmp_json = OUT_JSON.with_suffix(".tmp")
-    tmp_json.write_text(
-        json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
-        encoding="utf-8",
-    )
-    tmp_json.replace(OUT_JSON)
+    if changed:
+        tmp_json = OUT_JSON.with_suffix(".tmp")
+        tmp_json.write_text(
+            json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
+            encoding="utf-8",
+        )
+        tmp_json.replace(OUT_JSON)
+    else:
+        print("Sin cambios sustanciales; se conserva el dashboard y su fecha de generación.")
 
     with OUT_CSV.open("w", encoding="utf-8", newline="") as fh:
         writer = csv.writer(fh)
