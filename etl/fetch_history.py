@@ -82,7 +82,11 @@ def main(force: bool = False) -> int:
 
     print("Consultando metadatos CKAN…")
     package = get_json(CKAN)
-    resources = package.get("result", {}).get("resources", [])
+    result = package.get("result")
+    # La API de este portal devuelve el resultado como lista de datasets.
+    if isinstance(result, list):
+        result = result[0] if result else {}
+    resources = (result or {}).get("resources", [])
     if not resources:
         raise SystemExit("El dataset no tiene recursos disponibles.")
     resource = resources[0]
