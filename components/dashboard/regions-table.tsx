@@ -166,7 +166,10 @@ export function RegionsTable({ regions, selectedUbigeo, onSelect, cutoff }: Prop
                         {region.name}
                       </Link>
                       {!region.hasHistory ? (
-                        <span className="rounded bg-slate-100 px-1 py-0.5 text-[9px] font-medium text-slate-400">
+                        <span
+                          title="La fuente abierta no incluye registros históricos de esta región"
+                          className="rounded bg-slate-100 px-1 py-0.5 text-[9px] font-medium text-slate-400"
+                        >
                           sin histórico
                         </span>
                       ) : null}

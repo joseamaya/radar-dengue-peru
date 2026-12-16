@@ -6,7 +6,9 @@ import {
   formatDecimal,
   formatDelta,
   formatInt,
+  formatList,
   formatPct,
+  formatRegionName,
   pctChange,
 } from "@/lib/format";
 
@@ -50,8 +52,7 @@ describe("formatDateTimeEs", () => {
   });
 });
 
-describe("pctChange / formatDelta", () => {
-  it("calcula la variación porcentual", () => {
+describe("pctChange / formatDelta", () => {  it("calcula la variación porcentual", () => {
     expect(pctChange(150, 100)).toBe(50);
     expect(pctChange(50, 100)).toBe(-50);
   });
@@ -64,5 +65,20 @@ describe("pctChange / formatDelta", () => {
     expect(formatDelta(12.3)).toBe("+12.3%");
     expect(formatDelta(-4.5)).toBe("-4.5%");
     expect(formatDelta(null)).toBe("—");
+  });
+});
+
+describe("formatRegionName / formatList", () => {
+  it("normaliza nombres de regiones", () => {
+    expect(formatRegionName("MADRE DE DIOS")).toBe("Madre de Dios");
+    expect(formatRegionName("LA LIBERTAD")).toBe("La Libertad");
+    expect(formatRegionName("HUANCAVELICA")).toBe("Huancavelica");
+  });
+
+  it("une listas en español", () => {
+    expect(formatList([])).toBe("");
+    expect(formatList(["A"])).toBe("A");
+    expect(formatList(["A", "B"])).toBe("A y B");
+    expect(formatList(["A", "B", "C"])).toBe("A, B y C");
   });
 });

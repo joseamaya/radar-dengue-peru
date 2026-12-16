@@ -60,3 +60,23 @@ export function formatDelta(value: number | null): string {
   const sign = value > 0 ? "+" : "";
   return `${sign}${formatDecimal(value, 1)}%`;
 }
+
+/** "MADRE DE DIOS" -> "Madre de Dios" */
+const NAME_CONNECTORS = new Set(["de", "del", "el", "la", "las", "los", "y", "en"]);
+
+export function formatRegionName(name: string): string {
+  return name
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word, index) =>
+      index > 0 && NAME_CONNECTORS.has(word) ? word : word.charAt(0).toUpperCase() + word.slice(1),
+    )
+    .join(" ");
+}
+
+/** ["A"] -> "A"; ["A","B"] -> "A y B"; ["A","B","C"] -> "A, B y C" */
+export function formatList(items: string[]): string {
+  if (items.length <= 1) return items[0] ?? "";
+  return `${items.slice(0, -1).join(", ")} y ${items[items.length - 1]}`;
+}
