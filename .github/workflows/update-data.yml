@@ -38,7 +38,7 @@ jobs:
           echo "key=${key:-unknown}" >> "$GITHUB_OUTPUT"
 
       - name: Cache del CSV histórico
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: data/raw/dengue_hist.csv
           key: dengue-hist-${{ steps.hist.outputs.key }}
