@@ -26,6 +26,11 @@ type Props = {
 
 export function RegionDetail({ data, region, rank }: Props) {
   const { meta, national } = data;
+  const historyYears = region.weekly.map(([year]) => year);
+  const historyRange = historyYears.length
+    ? `${Math.min(...historyYears)}–${Math.max(...historyYears)}`
+    : null;
+  const lastHistoryYear = historyYears.length ? Math.max(...historyYears) : null;
   const clinical = region.clinical;
   const totalClinical = clinical
     ? clinical.withoutWarning + clinical.withWarning + clinical.severe
@@ -148,7 +153,7 @@ export function RegionDetail({ data, region, rank }: Props) {
             <div className="border-b border-slate-100 p-4">
               <SectionHeader
                 eyebrow="Serie histórica"
-                title="Casos semanales 2018–2025"
+                title={historyRange ? `Casos semanales ${historyRange}` : "Casos semanales"}
                 description="Datos abiertos del MINSA a nivel distrito, agregados por departamento."
               />
             </div>
@@ -158,7 +163,7 @@ export function RegionDetail({ data, region, rank }: Props) {
               </div>
             ) : (
               <div className="p-6 text-sm text-slate-500">
-                Esta región no tiene registros en la serie histórica 2018–2025. Puede deberse a falta de
+                Esta región no tiene registros en la serie histórica{historyRange ? ` ${historyRange}` : ""}. Puede deberse a falta de
                 notificación en el dataset abierto; no implica ausencia de casos.
               </div>
             )}
@@ -209,8 +214,12 @@ export function RegionDetail({ data, region, rank }: Props) {
           <Card className="p-4">
             <SectionHeader
               eyebrow="Perfil histórico"
-              title="Edad y sexo 2025"
-              description="Composición de los casos notificados en 2025 (último año con microdatos abiertos)."
+              title={lastHistoryYear ? `Edad y sexo ${lastHistoryYear}` : "Edad y sexo"}
+              description={
+                lastHistoryYear
+                  ? `Composición de los casos notificados en ${lastHistoryYear} (último año con microdatos abiertos).`
+                  : "Composición de los casos notificados por año y sexo."
+              }
             />
             <div className="mt-4 space-y-2">
               {region.demographics.ageGroups.map((row) => {

@@ -1,0 +1,201 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://radar-dengue-peru.vercel.app/schema/dashboard.schema.json",
+  "title": "dashboard.json",
+  "description": "Dataset publicado por el ETL de Radar Dengue Perú.",
+  "type": "object",
+  "required": ["meta", "national", "regions", "history"],
+  "properties": {
+    "meta": {
+      "type": "object",
+      "required": ["generatedAt", "week", "cutoffDate", "year", "license", "totals", "validation"],
+      "properties": {
+        "generatedAt": { "type": "string", "format": "date-time" },
+        "week": { "type": "integer", "minimum": 1, "maximum": 53 },
+        "cutoffDate": { "type": "string", "format": "date" },
+        "year": { "type": "integer", "minimum": 2000, "maximum": 2100 },
+        "sourceUrl": { "type": "string" },
+        "license": { "type": "string" },
+        "totals": {
+          "type": "object",
+          "required": ["cases", "deaths", "population"],
+          "properties": {
+            "cases": { "type": "integer", "minimum": 0 },
+            "deaths": { "type": "integer", "minimum": 0 },
+            "population": { "type": "integer", "minimum": 1 },
+            "incidence": { "type": "number", "minimum": 0 },
+            "fatality": { "type": "number", "minimum": 0 }
+          }
+        },
+        "validation": {
+          "type": "object",
+          "required": ["nationalCasesApp", "regionsSum", "nationalDeathsApp", "regionsDeathsSum"],
+          "properties": {
+            "nationalCasesApp": { "type": "integer", "minimum": 0 },
+            "regionsSum": { "type": "integer", "minimum": 0 },
+            "nationalDeathsApp": { "type": "integer", "minimum": 0 },
+            "regionsDeathsSum": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "national": { "$ref": "#/$defs/national" },
+    "regions": {
+      "type": "array",
+      "minItems": 25,
+      "maxItems": 25,
+      "items": { "$ref": "#/$defs/region" }
+    },
+    "history": {
+      "type": "object",
+      "required": ["weekly", "yearlyCsv"],
+      "properties": {
+        "weekly": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["year", "week", "cases"],
+            "properties": {
+              "year": { "type": "integer", "minimum": 2000, "maximum": 2100 },
+              "week": { "type": "integer", "minimum": 1, "maximum": 53 },
+              "cases": { "type": "integer", "minimum": 0 }
+            }
+          }
+        },
+        "yearlyCsv": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "latest": {
+      "type": "object",
+      "required": ["cases", "deaths"],
+      "properties": {
+        "cases": { "type": "integer", "minimum": 0 },
+        "casesToWeek": { "type": "integer", "minimum": 0 },
+        "deaths": { "type": "integer", "minimum": 0 },
+        "fatality": { "type": "number", "minimum": 0 },
+        "incidence": { "type": "number", "minimum": 0 }
+      }
+    },
+    "national": {
+      "type": "object",
+      "required": ["latest", "yearly", "weekly", "cumulativeWeekly", "agePyramid", "sex"],
+      "properties": {
+        "latest": { "$ref": "#/$defs/latest" },
+        "yearly": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["year", "cases"],
+            "properties": {
+              "year": { "type": "integer", "minimum": 2000, "maximum": 2100 },
+              "cases": { "type": "integer", "minimum": 0 }
+            }
+          }
+        },
+        "weekly": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["year", "week", "cases"],
+            "properties": {
+              "year": { "type": "integer" },
+              "week": { "type": "integer", "minimum": 1, "maximum": 53 },
+              "confirmed": { "type": "integer", "minimum": 0 },
+              "probable": { "type": "integer", "minimum": 0 },
+              "cases": { "type": "integer", "minimum": 0 }
+            }
+          }
+        },
+        "cumulativeWeekly": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["year", "week", "cases"],
+            "properties": {
+              "year": { "type": "integer" },
+              "week": { "type": "integer", "minimum": 1, "maximum": 53 },
+              "cases": { "type": "integer", "minimum": 0 }
+            }
+          }
+        },
+        "agePyramid": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["label", "female", "male"],
+            "properties": {
+              "label": { "type": "string" },
+              "female": { "type": "integer", "minimum": 0 },
+              "male": { "type": "integer", "minimum": 0 }
+            }
+          }
+        },
+        "sex": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "value"],
+            "properties": {
+              "name": { "type": "string" },
+              "value": { "type": "integer", "minimum": 0 }
+            }
+          }
+        }
+      }
+    },
+    "region": {
+      "type": "object",
+      "required": ["ubigeo", "name", "population", "latest", "yearly", "weekly", "hasHistory"],
+      "properties": {
+        "ubigeo": { "type": "string", "pattern": "^\\d{2}$" },
+        "name": { "type": "string", "minLength": 1 },
+        "population": { "type": "integer", "minimum": 1 },
+        "latest": { "$ref": "#/$defs/latest" },
+        "hasHistory": { "type": "boolean" },
+        "yearly": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["year", "cases"],
+            "properties": {
+              "year": { "type": "integer" },
+              "cases": { "type": "integer", "minimum": 0 },
+              "casesToWeek": { "type": "integer", "minimum": 0 }
+            }
+          }
+        },
+        "weekly": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              { "type": "integer", "minimum": 2000, "maximum": 2100 },
+              { "type": "integer", "minimum": 1, "maximum": 53 },
+              { "type": "integer", "minimum": 0 }
+            ],
+            "minItems": 3,
+            "maxItems": 3
+          }
+        },
+        "clinical": {
+          "type": "object",
+          "properties": {
+            "confirmed": { "type": "integer", "minimum": 0 },
+            "probable": { "type": "integer", "minimum": 0 },
+            "severe": { "type": "integer", "minimum": 0 },
+            "withWarning": { "type": "integer", "minimum": 0 },
+            "withoutWarning": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    }
+  }
+}

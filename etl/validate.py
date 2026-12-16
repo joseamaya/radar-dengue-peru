@@ -13,6 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "public" / "data" / "dashboard.json"
 CSV = ROOT / "public" / "data" / "casos-actual.csv"
+SCHEMA = ROOT / "schema" / "dashboard.schema.json"
 
 
 def main() -> int:
@@ -22,6 +23,18 @@ def main() -> int:
     meta = data["meta"]
 
     errors: list[str] = []
+
+    # Esquema compartido con TypeScript (schema/dashboard.schema.json).
+    try:
+        import jsonschema
+    except ImportError:
+        print("AVISO: jsonschema no está instalado; se omite la validación de esquema.")
+    else:
+        schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
+        validator = jsonschema.Draft202012Validator(schema)
+        for error in sorted(validator.iter_errors(data), key=lambda e: list(e.absolute_path)):
+            path = "/".join(str(part) for part in error.absolute_path) or "$"
+            errors.append(f"schema: {path}: {error.message}")
 
     if len(regions) != 25:
         errors.append(f"Se esperaban 25 regiones y hay {len(regions)}")

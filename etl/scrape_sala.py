@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
 Extrae la Sala Situacional de Enfermedades Metaxénicas del CDC Perú
-(app Shiny) y guarda una copia cruda en data/raw/sala_2026.json.
+(app Shiny) y guarda una copia cruda en data/raw/sala_actual.json.
 
 La app no tiene API pública. Usamos un navegador headless para leer las
 tablas reactable y las opciones de los gráficos ECharts que la propia app
 ya renderizó. Si la app cambia o está caída, el build usa el último
-snapshot versionado en data/raw/sala_2026.json.
+snapshot versionado en data/raw/sala_actual.json.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-RAW = ROOT / "data" / "raw" / "sala_2026.json"
+RAW = ROOT / "data" / "raw" / "sala_actual.json"
 URL = "https://app7.dge.gob.pe/maps2/shiny_metaxenicas_web/"
 
 TABLES = {

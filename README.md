@@ -27,7 +27,7 @@ Abrí <http://localhost:3000>.
 
 ### Datos
 
-El repositorio ya incluye el dataset procesado en `public/data/` y el snapshot de la sala situacional en `data/raw/sala_2026.json`. Para regenerarlos:
+El repositorio ya incluye el dataset procesado en `public/data/` y el snapshot de la sala situacional en `data/raw/sala_actual.json`. Para regenerarlos:
 
 ```bash
 # Una sola vez: dependencias del ETL
@@ -71,7 +71,7 @@ public/
 ## Cómo funciona el ETL
 
 1. **Histórico:** consulta la API CKAN, descarga el CSV y agrega casos por departamento, semana, edad y sexo (2018–2025).
-2. **Actualidad:** abre la app Shiny de la sala situacional con Playwright, lee las tablas reactable y las opciones de los gráficos ECharts, y guarda un snapshot en `data/raw/sala_2026.json`.
+2. **Actualidad:** abre la app Shiny de la sala situacional con Playwright, lee las tablas reactable y las opciones de los gráficos ECharts, y guarda un snapshot en `data/raw/sala_actual.json`.
 3. **Construcción:** normaliza ubigeos y nombres, calcula incidencia y letalidad, valida que la suma regional coincida con el total nacional y escribe `public/data/dashboard.json`.
 4. **Publicación:** GitHub Actions ejecuta el pipeline cada lunes, abre un PR con los datos y lo mergea automáticamente; Vercel reconstruye el sitio. Si el corte tiene más de 21 días, el workflow emite un aviso.
 
@@ -95,11 +95,12 @@ Si la sala situacional no responde, el build usa el último snapshot versionado 
 
 ```bash
 npm run lint
-npm test
+npm test            # unitarios (Vitest)
 npm run build
+npm run test:e2e    # E2E con Playwright (requiere build previo)
 ```
 
-El build genera el tablero, la metodología, las APIs y las 25 fichas regionales como rutas estáticas (las fichas se prerenderizan). Los tests unitarios cubren las métricas y los formateadores.
+El build genera el tablero, la metodología, las APIs y las 25 fichas regionales como rutas estáticas (las fichas se prerenderizan). Los tests unitarios cubren las métricas, los formateadores y el esquema `schema/dashboard.schema.json`, que también valida el ETL en Python.
 
 ## Limitaciones
 
