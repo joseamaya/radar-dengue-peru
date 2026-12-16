@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Construye el dataset del dashboard a partir de:
-  1. data/raw/sala_2026.json  (scrape de la Sala Situacional, 2026)
+  1. data/raw/sala_actual.json  (scrape de la Sala Situacional, 2026)
   2. data/raw/dengue_hist.csv (CSV histórico de Datos Abiertos, 2000-2025)
   3. data/reference/population.csv (INEI 2024)
 
@@ -22,7 +22,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-RAW_SALA = ROOT / "data" / "raw" / "sala_2026.json"
+RAW_SALA = ROOT / "data" / "raw" / "sala_actual.json"
 RAW_HIST = ROOT / "data" / "raw" / "dengue_hist.csv"
 POP_CSV = ROOT / "data" / "reference" / "population.csv"
 OUT_DIR = ROOT / "public" / "data"

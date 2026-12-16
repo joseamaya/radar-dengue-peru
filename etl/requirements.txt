@@ -1,1 +1,2 @@
 playwright==1.66.0
+jsonschema>=4.20
