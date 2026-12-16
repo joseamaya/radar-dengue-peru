@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { ArrowDownUp, Download, Search } from "lucide-react";
 import type { Region } from "@/lib/types";
 import { cn, formatDecimal, formatInt, formatPct } from "@/lib/format";
@@ -110,7 +111,7 @@ export function RegionsTable({ regions, selectedUbigeo, onSelect, cutoff }: Prop
             {rows.length} regiones · corte {cutoff}
           </span>
           <a
-            href="/data/casos-2026.csv"
+            href="/data/casos-actual.csv"
             download
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 transition-colors hover:border-teal-300 hover:text-teal-700"
           >
@@ -144,17 +145,8 @@ export function RegionsTable({ regions, selectedUbigeo, onSelect, cutoff }: Prop
                 <tr
                   key={region.ubigeo}
                   onClick={() => onSelect(region.ubigeo)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      onSelect(region.ubigeo);
-                    }
-                  }}
-                  tabIndex={0}
-                  role="button"
-                  aria-label={`Seleccionar ${region.name}`}
                   className={cn(
-                    "cursor-pointer border-b border-slate-50 transition-colors hover:bg-teal-50/40 focus:bg-teal-50/60 focus:outline-none",
+                    "cursor-pointer border-b border-slate-50 transition-colors hover:bg-teal-50/40",
                     selected && "bg-teal-50/70",
                   )}
                 >
@@ -166,7 +158,13 @@ export function RegionsTable({ regions, selectedUbigeo, onSelect, cutoff }: Prop
                           selected ? "bg-teal-600" : "bg-slate-300",
                         )}
                       />
-                      <span className="font-semibold text-slate-800">{region.name}</span>
+                      <Link
+                        href={`/region/${region.ubigeo}`}
+                        onClick={(event) => event.stopPropagation()}
+                        className="rounded font-semibold text-slate-800 hover:text-teal-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+                      >
+                        {region.name}
+                      </Link>
                       {!region.hasHistory ? (
                         <span className="rounded bg-slate-100 px-1 py-0.5 text-[9px] font-medium text-slate-400">
                           sin histórico

@@ -5,7 +5,7 @@ Construye el dataset del dashboard a partir de:
   2. data/raw/dengue_hist.csv (CSV histórico de Datos Abiertos, 2000-2025)
   3. data/reference/population.csv (INEI 2024)
 
-Salida: public/data/dashboard.json + public/data/casos-2026.csv
+Salida: public/data/dashboard.json + public/data/casos-actual.csv
 
 El objetivo es que el frontend reciba un único JSON pequeño (~500 KB) con
 todo lo necesario para el mapa, los KPIs y los gráficos.
@@ -27,9 +27,10 @@ RAW_HIST = ROOT / "data" / "raw" / "dengue_hist.csv"
 POP_CSV = ROOT / "data" / "reference" / "population.csv"
 OUT_DIR = ROOT / "public" / "data"
 OUT_JSON = OUT_DIR / "dashboard.json"
-OUT_CSV = OUT_DIR / "casos-2026.csv"
+OUT_CSV = OUT_DIR / "casos-actual.csv"
 
-# Semana de corte de la sala situacional (se recalcula desde el scrape).
+# Últimos valores conocidos; solo se usan si el scrape y el dataset previo no
+# tienen semana/fecha de corte.
 DEFAULT_WEEK = 46
 DEFAULT_CUTOFF = "2026-11-21"
 
@@ -112,11 +113,16 @@ def parse_sala(raw: dict) -> tuple[dict, dict]:
     tables = raw["tables"]
 
     # ---------- Nacional ----------
-    t04 = tables["ten-tbl04-tbl"]["rows"]
-    years = [2021, 2022, 2023, 2024, 2025, 2026]
+    t04_table = tables["ten-tbl04-tbl"]
+    t04 = t04_table["rows"]
+    # Los años son columnas de la tabla; se leen del encabezado para no quedar
+    # desactualizados cuando la app agregue un año nuevo.
+    years = [int(h.strip()) for h in t04_table.get("headers", [])[1:] if h.strip().isdigit()]
+    if not years:
+        years = [2021, 2022, 2023, 2024, 2025, 2026]
 
     def row_values(row):
-        return [row[i] for i in range(1, 7)]
+        return [row[i] for i in range(1, 1 + len(years))]
 
     cases_total = row_values(t04[0])
     incidence_total = row_values(t04[1])
@@ -266,7 +272,7 @@ def parse_sala(raw: dict) -> tuple[dict, dict]:
                 {
                     "year": year,
                     "cases": integer(row[1 + i]),
-                    "casesToWeek": integer(row[7 + i]),
+                    "casesToWeek": integer(row[1 + len(years) + i]),
                 }
             )
         regions[name] = {
@@ -424,17 +430,30 @@ def build_history(regions: dict) -> tuple[dict, dict]:
 def main() -> int:
     population = load_population()
     raw = json.loads(RAW_SALA.read_text(encoding="utf-8"))
-    week = raw.get("epidemiologicalWeek") or DEFAULT_WEEK
-    cutoff = raw.get("cutoffDate") or DEFAULT_CUTOFF
+
+    # Fallback: snapshot -> meta del dataset publicado -> último valor conocido.
+    previous_meta: dict = {}
+    if OUT_JSON.exists():
+        try:
+            previous_meta = json.loads(OUT_JSON.read_text(encoding="utf-8")).get("meta", {})
+        except (OSError, ValueError):
+            previous_meta = {}
+
+    week = raw.get("epidemiologicalWeek") or previous_meta.get("week") or DEFAULT_WEEK
+    cutoff = raw.get("cutoffDate") or previous_meta.get("cutoffDate") or DEFAULT_CUTOFF
+    year = int(cutoff[:4]) if cutoff[:4].isdigit() else datetime.now(timezone.utc).year
+    if not raw.get("epidemiologicalWeek") or not raw.get("cutoffDate"):
+        print(f"   AVISO: la sala no informó semana/corte; se usa SE {week} · {cutoff}.")
 
     national, regions = parse_sala(raw)
+    data_years = [item["year"] for item in national["yearly"]]
 
     # Completa las 25 regiones canónicas (la app puede omitir las que tienen 0).
     for name, info in population.items():
         if name not in regions:
             regions[name] = {
                 "name": name,
-                "yearly": [{"year": y, "cases": 0, "casesToWeek": 0} for y in range(2021, 2027)],
+                "yearly": [{"year": y, "cases": 0, "casesToWeek": 0} for y in data_years],
                 "latest": {
                     "cases": 0,
                     "casesToWeek": 0,
@@ -486,7 +505,7 @@ def main() -> int:
         "generatedAt": datetime.now(timezone.utc).isoformat(),
         "week": week,
         "cutoffDate": cutoff,
-        "year": 2026,
+        "year": year,
         "source": "CDC Perú / MINSA — Sala Situacional de Enfermedades Metaxénicas",
         "sourceUrl": raw.get("url"),
         "historySource": "Plataforma Nacional de Datos Abiertos — Vigilancia Epidemiológica de dengue (MINSA/CDC)",
@@ -547,7 +566,7 @@ def main() -> int:
                 "ubigeo",
                 "departamento",
                 "poblacion",
-                "casos_2026",
+                f"casos_{year}",
                 "confirmados",
                 "probables",
                 "incidencia_x100k",
@@ -586,7 +605,7 @@ def main() -> int:
 
     # Validación básica de series.
     if not national["weekly"]:
-        print("   AVISO: no se extrajo la serie semanal 2021-2026.")
+        print("   AVISO: no se extrajo la serie semanal de la sala.")
     return 0
 
 

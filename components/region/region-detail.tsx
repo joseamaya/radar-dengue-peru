@@ -40,7 +40,7 @@ export function RegionDetail({ data, region, rank }: Props) {
         ["#0f766e", "#f59e0b", "#dc2626"],
       )
     : null;
-  const yearlyOption = buildRegionYearOption(region);
+  const yearlyOption = buildRegionYearOption(region, data.meta.week);
   const weeklyOption = region.hasHistory ? buildRegionWeeklyOption(region) : null;
 
   const kpis = [
@@ -170,7 +170,7 @@ export function RegionDetail({ data, region, rank }: Props) {
             <div className="border-b border-slate-100 p-4">
               <SectionHeader
                 eyebrow="Composición clínica"
-                title="Formas clínicas 2026"
+                title={`Formas clínicas ${data.meta.year}`}
                 description="Clasificación de los casos acumulados del departamento en el corte actual."
               />
             </div>
@@ -237,7 +237,7 @@ export function RegionDetail({ data, region, rank }: Props) {
               ))}
             </div>
             <p className="mt-3 text-[10px] leading-relaxed text-slate-400">
-              La composición por edad y sexo de 2026 no está disponible por departamento en la fuente
+              La composición por edad y sexo de {data.meta.year} no está disponible por departamento en la fuente
               semanal; se muestra el último año con microdatos abiertos.
             </p>
           </Card>

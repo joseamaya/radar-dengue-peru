@@ -14,7 +14,6 @@ import {
   Info,
   LineChart as LineChartIcon,
   MapPinned,
-  RefreshCw,
   ShieldAlert,
   Skull,
   SlidersHorizontal,
@@ -41,38 +40,24 @@ import { KpiCard } from "@/components/dashboard/kpi-card";
 import { RegionPanel } from "@/components/dashboard/region-panel";
 import { RegionsTable } from "@/components/dashboard/regions-table";
 
-const TREND_YEARS = [2021, 2022, 2023, 2024, 2025, 2026];
-
-export function Dashboard() {
-  const [data, setData] = useState<DashboardData | null>(null);
-  const [error, setError] = useState<string | null>(null);
+export function Dashboard({ initialData }: { initialData: DashboardData }) {
+  const data: DashboardData = initialData;
   const [metric, setMetric] = useState<Metric>("cases");
   const [selectedUbigeo, setSelectedUbigeo] = useState<string | null>(null);
   const [trendMode, setTrendMode] = useState<"weekly" | "cumulative">("weekly");
-  const [trendYears, setTrendYears] = useState<number[]>([2025, 2026]);
+  const [trendYears, setTrendYears] = useState<number[]>(() =>
+    initialData.national.yearly.map((row) => row.year).slice(-2),
+  );
   const [newData, setNewData] = useState(false);
 
+  // La selección inicial viene de ?region= (o de la primera región).
   useEffect(() => {
-    let cancelled = false;
-    fetch("/data/dashboard.json", { cache: "no-store" })
-      .then((response) => {
-        if (!response.ok) throw new Error(`No se pudo cargar el tablero (${response.status})`);
-        return response.json() as Promise<DashboardData>;
-      })
-      .then((json) => {
-        if (cancelled) return;
-        setData(json);
-        const fromUrl = new URLSearchParams(window.location.search).get("region");
-        const valid = json.regions.find((region) => region.ubigeo === fromUrl)?.ubigeo;
-        setSelectedUbigeo(valid ?? json.regions[0]?.ubigeo ?? null);
-      })
-      .catch((err: Error) => {
-        if (!cancelled) setError(err.message);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    const fromUrl = new URLSearchParams(window.location.search).get("region");
+    const valid = initialData.regions.find((region) => region.ubigeo === fromUrl)?.ubigeo;
+    // window.location solo está disponible después de hidratar.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSelectedUbigeo(valid ?? initialData.regions[0]?.ubigeo ?? null);
+  }, [initialData]);
 
   // Chequeo liviano de frescura: si hay un despliegue nuevo, avisamos.
   useEffect(() => {
@@ -138,28 +123,8 @@ export function Dashboard() {
     [data],
   );
 
-  if (error) {
-    return (
-      <main className="mx-auto flex min-h-screen max-w-xl items-center justify-center px-4">
-        <Card className="w-full p-8 text-center">
-          <ShieldAlert className="mx-auto h-10 w-10 text-amber-500" aria-hidden />
-          <h1 className="mt-4 text-xl font-bold text-slate-900">No se pudieron cargar los datos</h1>
-          <p className="mt-2 text-sm text-slate-500">{error}</p>
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
-            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2 text-xs font-bold text-white hover:bg-teal-800"
-          >
-            <RefreshCw className="h-3.5 w-3.5" aria-hidden /> Reintentar
-          </button>
-        </Card>
-      </main>
-    );
-  }
-
-  if (!data) return <DashboardSkeleton />;
-
   const { meta, national, regions } = data;
+  const trendYearOptions = national.yearly.map((row) => row.year);
   const prev = national.yearly.find((row) => row.year === meta.year - 1);
   const casesDelta = prev ? pctChange(national.latest.cases, prev.casesToWeek) : null;
   const deathsDelta = prev ? pctChange(national.latest.deaths, prev.deathsToWeek) : null;
@@ -178,14 +143,15 @@ export function Dashboard() {
   const changeTrendMode = (mode: "weekly" | "cumulative") => {
     setTrendMode(mode);
     if (mode === "cumulative") {
+      const latest = trendYearOptions.at(-1) ?? 0;
       setTrendYears((current) => {
-        const valid = current.filter((year) => year >= 2023);
-        return valid.length > 0 ? valid : [2025, 2026];
+        const valid = current.filter((year) => year >= latest - 3);
+        return valid.length > 0 ? valid : trendYearOptions.slice(-2);
       });
     }
   };
 
-  const availableTrendYears = trendMode === "cumulative" ? TREND_YEARS.filter((year) => year >= 2023) : TREND_YEARS;
+  const availableTrendYears = trendMode === "cumulative" ? trendYearOptions.slice(-4) : trendYearOptions;
 
   return (
     <div className="min-h-screen bg-[#f4f7f6]">
@@ -352,7 +318,7 @@ export function Dashboard() {
             icon={Users}
             accent="teal"
             delta={{ value: formatDelta(casesDelta), direction: casesDelta !== null && casesDelta >= 0 ? "up" : "down", good: false }}
-            hint="vs. SE 2025"
+            hint={`vs. SE ${meta.year - 1}`}
           />
           <KpiCard
             label="Confirmados"
@@ -374,7 +340,7 @@ export function Dashboard() {
             icon={Skull}
             accent="red"
             delta={{ value: formatDelta(deathsDelta), direction: deathsDelta !== null && deathsDelta >= 0 ? "up" : "down", good: false }}
-            hint="vs. SE 2025"
+            hint={`vs. SE ${meta.year - 1}`}
           />
           <KpiCard
             label="Incidencia"
@@ -383,7 +349,7 @@ export function Dashboard() {
             icon={TrendingUp}
             accent="violet"
             delta={{ value: formatDelta(incidenceDelta), direction: incidenceDelta !== null && incidenceDelta >= 0 ? "up" : "down", good: false }}
-            hint="vs. SE 2025"
+            hint={`vs. SE ${meta.year - 1}`}
           />
           <KpiCard
             label="Letalidad"
@@ -400,7 +366,7 @@ export function Dashboard() {
                     good: fatalityDelta <= 0,
                   }
             }
-            hint="vs. SE 2025"
+            hint={`vs. SE ${meta.year - 1}`}
           />
         </section>
 
@@ -455,7 +421,7 @@ export function Dashboard() {
 
           <Card className="p-5">
             {selectedRegion ? (
-              <RegionPanel region={selectedRegion} rank={selectedRank} totalRegions={regions.length} />
+              <RegionPanel region={selectedRegion} rank={selectedRank} totalRegions={regions.length} year={meta.year} />
             ) : (
               <p className="text-sm text-slate-500">Selecciona una región en el mapa.</p>
             )}
@@ -468,7 +434,7 @@ export function Dashboard() {
               <SectionHeader
                 eyebrow="Serie epidemiológica"
                 title="Tendencia nacional del dengue"
-                description="Compara la evolución semanal o acumulada entre años. 2026 se destaca en verde."
+                description={`Compara la evolución semanal o acumulada entre años. ${meta.year} se destaca en verde.`}
               />
               <div className="flex flex-col items-end gap-2">
                 <Segmented
@@ -518,7 +484,7 @@ export function Dashboard() {
               <SectionHeader
                 eyebrow="Perfil de los casos"
                 title="Edad y sexo"
-                description="Distribución nacional de casos acumulados 2026 por quinquenios de edad."
+                description={`Distribución nacional de casos acumulados ${meta.year} por quinquenios de edad.`}
               />
               <div className="flex gap-2 text-[10px]">
                 <span className="inline-flex items-center gap-1 rounded-full bg-pink-50 px-2 py-1 font-semibold text-pink-700">
@@ -569,7 +535,7 @@ export function Dashboard() {
               <SectionHeader
                 eyebrow="Gravedad"
                 title="Formas clínicas"
-                description="Composición de los casos acumulados 2026."
+                description={`Composición de los casos acumulados ${meta.year}.`}
               />
             </div>
             <div className="p-3">
@@ -702,7 +668,7 @@ export function Dashboard() {
               <Link href="/metodologia" className="font-semibold text-slate-600 hover:text-teal-700">
                 Metodología
               </Link>
-              <a href="/data/casos-2026.csv" download className="font-semibold text-slate-600 hover:text-teal-700">
+              <a href="/data/casos-actual.csv" download className="font-semibold text-slate-600 hover:text-teal-700">
                 CSV
               </a>
               <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 ring-1 ring-slate-200">
@@ -741,28 +707,6 @@ export function Dashboard() {
           </div>
         </div>
       ) : null}
-    </div>
-  );
-}
-
-function DashboardSkeleton() {
-  return (
-    <div className="min-h-screen bg-[#f4f7f6]">
-      <div className="h-[420px] bg-[#082f2b]" />
-      <main className="mx-auto max-w-7xl px-4 lg:px-8">
-        <div className="-mt-16 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-          {Array.from({ length: 6 }).map((_, index) => (
-            <div key={index} className="h-32 animate-pulse rounded-2xl bg-white shadow-sm" />
-          ))}
-        </div>
-        <div className="mt-6 grid gap-6 lg:grid-cols-3">
-          <div className="h-[620px] animate-pulse rounded-2xl bg-white shadow-sm lg:col-span-2" />
-          <div className="h-[620px] animate-pulse rounded-2xl bg-white shadow-sm" />
-        </div>
-        <p className="mt-6 flex items-center justify-center gap-2 text-xs font-semibold text-slate-400">
-          <RefreshCw className="h-3.5 w-3.5 animate-spin" aria-hidden /> Cargando datos oficiales…
-        </p>
-      </main>
     </div>
   );
 }

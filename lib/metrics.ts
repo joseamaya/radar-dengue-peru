@@ -7,7 +7,7 @@ export const METRICS: Record<
   cases: {
     label: "Casos acumulados",
     short: "Casos",
-    description: "Confirmados + probables notificados en 2026",
+    description: "Confirmados + probables notificados en el corte actual",
     decimals: 0,
   },
   incidence: {

@@ -20,8 +20,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const region = data.regions.find((item) => item.ubigeo === ubigeo);
   if (!region) return { title: "Región no encontrada | Radar Dengue Perú" };
   return {
-    title: `${region.name} — Dengue 2026 | Radar Dengue Perú`,
+    title: `${region.name} — Dengue ${data.meta.year} | Radar Dengue Perú`,
     description: `Casos, incidencia, defunciones y tendencia del dengue en ${region.name}. Corte SE ${data.meta.week} de ${data.meta.year}.`,
+    alternates: { canonical: `/region/${ubigeo}` },
   };
 }
 

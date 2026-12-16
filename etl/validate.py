@@ -3,12 +3,16 @@
 
 from __future__ import annotations
 
+import csv
 import json
+import re
 import sys
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "public" / "data" / "dashboard.json"
+CSV = ROOT / "public" / "data" / "casos-actual.csv"
 
 
 def main() -> int:
@@ -25,6 +29,28 @@ def main() -> int:
     ubigeos = {region["ubigeo"] for region in regions}
     if len(ubigeos) != len(regions):
         errors.append("Hay ubigeos duplicados")
+    for region in regions:
+        if not re.fullmatch(r"\d{2}", region["ubigeo"]):
+            errors.append(f"{region['name']}: ubigeo inválido ({region['ubigeo']!r})")
+
+    # Consistencia del corte.
+    if not 1 <= meta["week"] <= 53:
+        errors.append(f"Semana epidemiológica fuera de rango: {meta['week']}")
+    try:
+        cutoff = date.fromisoformat(meta["cutoffDate"])
+    except ValueError:
+        cutoff = None
+        errors.append(f"Fecha de corte inválida: {meta['cutoffDate']!r}")
+    if cutoff:
+        if cutoff > date.today():
+            errors.append(f"La fecha de corte ({cutoff}) está en el futuro")
+        if cutoff.year != meta["year"]:
+            errors.append(f"El año del corte ({cutoff.year}) no coincide con meta.year ({meta['year']})")
+
+    for point in national["weekly"]:
+        if point["year"] == meta["year"] and point["week"] > meta["week"]:
+            errors.append(f"La serie semanal tiene SE {point['week']}, posterior al corte SE {meta['week']}")
+            break
 
     cases_sum = sum(region["latest"]["cases"] for region in regions)
     deaths_sum = sum(region["latest"]["deaths"] for region in regions)
@@ -41,6 +67,23 @@ def main() -> int:
         errors.append("La serie anual nacional está vacía")
     if not national["agePyramid"]:
         errors.append("La pirámide de edad está vacía")
+
+    totals = meta["totals"]
+    if totals["cases"]:
+        expected_fatality = round(totals["deaths"] / totals["cases"] * 100, 2)
+        if abs(expected_fatality - totals["fatality"]) > 0.01:
+            errors.append(
+                f"Letalidad nacional inconsistente: {totals['fatality']} vs {expected_fatality}"
+            )
+
+    # La exportación CSV debe reflejar las mismas regiones.
+    if not CSV.exists():
+        errors.append(f"Falta la exportación {CSV.relative_to(ROOT)}")
+    else:
+        with CSV.open(encoding="utf-8", newline="") as fh:
+            csv_rows = list(csv.DictReader(fh))
+        if len(csv_rows) != len(regions):
+            errors.append(f"CSV: {len(csv_rows)} filas vs {len(regions)} regiones")
 
     for region in regions:
         if region["latest"]["cases"] < 0:
