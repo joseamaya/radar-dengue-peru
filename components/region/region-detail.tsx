@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import type { DashboardData, Region } from "@/lib/types";
 import { buildDonutOption, buildRegionWeeklyOption, buildRegionYearOption } from "@/lib/chart-options";
-import { formatDateEs, formatDecimal, formatInt, formatPct } from "@/lib/format";
+import { formatDateEs, formatDecimal, formatInt, formatPct, formatRegionName } from "@/lib/format";
 import { Card, SectionHeader, Badge } from "@/components/ui/card";
 import { EChart } from "@/components/charts/echart";
 
@@ -221,34 +221,43 @@ export function RegionDetail({ data, region, rank }: Props) {
                   : "Composición de los casos notificados por año y sexo."
               }
             />
-            <div className="mt-4 space-y-2">
-              {region.demographics.ageGroups.map((row) => {
-                const max = Math.max(...region.demographics.ageGroups.map((item) => item.cases), 1);
-                return (
-                  <div key={row.label}>
-                    <div className="flex justify-between text-[10px] text-slate-500">
-                      <span>{row.label}</span>
-                      <span className="font-bold text-slate-700">{formatInt(row.cases)}</span>
-                    </div>
-                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                      <div className="h-full rounded-full bg-slate-400" style={{ width: `${Math.max(2, (row.cases / max) * 100)}%` }} />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              {region.demographics.sex.map((row) => (
-                <div key={row.name} className="rounded-xl bg-slate-50 p-3">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">{row.name}</p>
-                  <p className="mt-0.5 text-lg font-extrabold tabular-nums text-slate-900">{formatInt(row.value)}</p>
+            {region.hasHistory ? (
+              <>
+                <div className="mt-4 space-y-2">
+                  {region.demographics.ageGroups.map((row) => {
+                    const max = Math.max(...region.demographics.ageGroups.map((item) => item.cases), 1);
+                    return (
+                      <div key={row.label}>
+                        <div className="flex justify-between text-[10px] text-slate-500">
+                          <span>{row.label}</span>
+                          <span className="font-bold text-slate-700">{formatInt(row.cases)}</span>
+                        </div>
+                        <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100">
+                          <div className="h-full rounded-full bg-slate-400" style={{ width: `${Math.max(2, (row.cases / max) * 100)}%` }} />
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
-              ))}
-            </div>
-            <p className="mt-3 text-[10px] leading-relaxed text-slate-400">
-              La composición por edad y sexo de {data.meta.year} no está disponible por departamento en la fuente
-              semanal; se muestra el último año con microdatos abiertos.
-            </p>
+                <div className="mt-4 grid grid-cols-2 gap-2">
+                  {region.demographics.sex.map((row) => (
+                    <div key={row.name} className="rounded-xl bg-slate-50 p-3">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">{row.name}</p>
+                      <p className="mt-0.5 text-lg font-extrabold tabular-nums text-slate-900">{formatInt(row.value)}</p>
+                    </div>
+                  ))}
+                </div>
+                <p className="mt-3 text-[10px] leading-relaxed text-slate-400">
+                  La composición por edad y sexo de {data.meta.year} no está disponible por departamento en la fuente
+                  semanal; se muestra el último año con microdatos abiertos.
+                </p>
+              </>
+            ) : (
+              <p className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-500">
+                La fuente abierta no incluye registros históricos de {formatRegionName(region.name)}. Los casos del
+                corte actual sí se muestran en el resto de la ficha.
+              </p>
+            )}
           </Card>
         </section>
 

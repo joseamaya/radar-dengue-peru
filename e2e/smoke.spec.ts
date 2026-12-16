@@ -23,3 +23,10 @@ test("la ficha regional muestra el corte vigente", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/la libertad/i);
   await expect(page.getByText(/Corte al .* · Semana epidemiológica/)).toBeVisible();
 });
+
+test("la ficha de una región sin histórico lo explica", async ({ page }) => {
+  await page.goto("/region/09");
+
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/huancavelica/i);
+  await expect(page.getByText(/no incluye registros históricos/)).toBeVisible();
+});

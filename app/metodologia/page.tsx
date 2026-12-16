@@ -2,9 +2,18 @@ import Link from "next/link";
 import { ArrowLeft, BookOpen, Database, ExternalLink, Info, ShieldCheck } from "lucide-react";
 import dashboardData from "@/public/data/dashboard.json";
 import type { DashboardData } from "@/lib/types";
+import { historyCoverage, regionsWithoutHistory } from "@/lib/coverage";
+import { formatList, formatRegionName } from "@/lib/format";
 import { Card, SectionHeader } from "@/components/ui/card";
 
 const data = dashboardData as unknown as DashboardData;
+const coverage = historyCoverage(data.regions);
+const missingHistory = regionsWithoutHistory(data.regions).map((region) =>
+  formatRegionName(region.name),
+);
+const historyCoverageText = missingHistory.length
+  ? `El histórico abierto cubre ${coverage.withHistory} de ${coverage.total} regiones; no incluye ${formatList(missingHistory)}. Se muestran como 'sin histórico', no como cero casos.`
+  : `El histórico abierto cubre las ${coverage.total} regiones.`;
 
 export const metadata = {
   title: "Metodología y fuentes | Radar Dengue Perú",
@@ -162,7 +171,7 @@ export default function MethodologyPage() {
               "Las semanas sin registros no se rellenan con cero; pueden reflejar subnotificación.",
               "La incidencia usa población INEI 2024 y puede diferir levemente de la publicada por el CDC.",
               `La composición por edad y sexo de ${data.meta.year} no está desagregada por departamento en la fuente semanal.`,
-              "El histórico abierto no incluye Huancavelica ni Tacna; se muestran como 'sin histórico', no como cero casos.",
+              historyCoverageText,
               "El tablero no es una herramienta de diagnóstico ni de predicción epidemiológica.",
             ].map((item) => (
               <li key={item} className="flex gap-2 rounded-lg bg-slate-50 p-3">
