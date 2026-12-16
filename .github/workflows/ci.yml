@@ -11,6 +11,9 @@ permissions:
 jobs:
   build:
     name: build
+    # Los PRs de datos los crea el GITHUB_TOKEN del workflow semanal y GitHub
+    # deja sus runs en "action_required"; se omiten para no bloquear el auto-merge.
+    if: github.event_name != 'pull_request' || github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
