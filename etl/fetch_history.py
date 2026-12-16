@@ -74,8 +74,8 @@ def download(url: str, dest: Path, attempts: int = 4) -> None:
             time.sleep(3 * attempt)
 
 
-def main(force: bool = False) -> int:
-    if DEST.exists() and not force and DEST.stat().st_size > 10_000_000:
+def main(force: bool = False, meta_only: bool = False) -> int:
+    if not meta_only and DEST.exists() and not force and DEST.stat().st_size > 10_000_000:
         print(f"Ya existe {DEST.relative_to(ROOT)} ({DEST.stat().st_size / 1024 / 1024:.1f} MB).")
         print("Usá --force para volver a descargarlo.")
         return 0
@@ -91,6 +91,12 @@ def main(force: bool = False) -> int:
         raise SystemExit("El dataset no tiene recursos disponibles.")
     resource = resources[0]
     url = resource["url"]
+
+    # Para usar la fecha del recurso como clave de cache del workflow.
+    if meta_only:
+        print(resource.get("last_modified") or "unknown")
+        return 0
+
     print(f"Recurso: {resource.get('name')} ({resource.get('size')})")
     print(f"Última modificación: {resource.get('last_modified')}")
 
@@ -116,4 +122,4 @@ def main(force: bool = False) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main("--force" in sys.argv))
+    raise SystemExit(main("--force" in sys.argv, "--meta-only" in sys.argv))

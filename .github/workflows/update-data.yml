@@ -31,24 +31,44 @@ jobs:
           pip install -r etl/requirements.txt
           python -m playwright install --with-deps chromium
 
+      - name: Clave de cache del CSV histórico
+        id: hist
+        run: |
+          key=$(python3 etl/fetch_history.py --meta-only 2>/dev/null | tr -c 'A-Za-z0-9._-' '-' | cut -c1-80 || echo unknown)
+          echo "key=${key:-unknown}" >> "$GITHUB_OUTPUT"
+
       - name: Cache del CSV histórico
         uses: actions/cache@v4
         with:
           path: data/raw/dengue_hist.csv
-          key: dengue-hist-${{ github.run_id }}
+          key: dengue-hist-${{ steps.hist.outputs.key }}
           restore-keys: |
             dengue-hist-
 
       - name: Descargar CSV histórico
         run: python etl/fetch_history.py --force || echo "No se pudo actualizar el CSV; se usa el cache"
 
-      - name: Leer sala situacional (2026)
+      - name: Leer sala situacional (corte actual)
         run: python etl/scrape_sala.py || echo "Sala no disponible; se usa el snapshot previo"
 
       - name: Construir y validar dataset
         run: |
           python etl/build.py
           python etl/validate.py
+
+      - name: Avisar si el corte está atrasado
+        run: |
+          python3 - <<'PY'
+          import datetime, json
+          from pathlib import Path
+
+          meta = json.loads(Path("public/data/dashboard.json").read_text(encoding="utf-8"))["meta"]
+          cutoff = datetime.date.fromisoformat(meta["cutoffDate"])
+          days = (datetime.date.today() - cutoff).days
+          print(f"Corte SE {meta['week']} · {meta['cutoffDate']} ({days} días de antigüedad)")
+          if days > 21:
+              print(f"::warning::El corte tiene {days} días: la sala situacional podría estar caída o bloqueada.")
+          PY
 
       - name: Abrir PR con los datos actualizados
         env:
@@ -71,6 +91,15 @@ jobs:
             --base main \
             --head "$branch" \
             --title "chore(data): actualizar tablero de dengue" \
-            --body "Actualización automática de la Sala Situacional y del histórico. Se mergea cuando el CI esté en verde."
+            --body "Actualización automática de la Sala Situacional y del histórico, validada por el ETL. Se mergea automáticamente."
+
+          new_pr=$(gh pr view "$branch" --json number --jq .number)
+          # Cerrar PRs de datos anteriores que hayan quedado abiertos.
+          for n in $(gh pr list --state open --json number,headRefName \
+              --jq '.[] | select(.headRefName | startswith("data/update-")) | .number'); do
+            if [ "$n" != "$new_pr" ]; then
+              gh pr close "$n" --delete-branch --comment "Superseded por #$new_pr." || true
+            fi
+          done
 
           gh pr merge "$branch" --auto --squash --delete-branch

@@ -1,11 +1,16 @@
 import Link from "next/link";
 import { ArrowLeft, BookOpen, Database, ExternalLink, Info, ShieldCheck } from "lucide-react";
+import dashboardData from "@/public/data/dashboard.json";
+import type { DashboardData } from "@/lib/types";
 import { Card, SectionHeader } from "@/components/ui/card";
+
+const data = dashboardData as unknown as DashboardData;
 
 export const metadata = {
   title: "Metodología y fuentes | Radar Dengue Perú",
   description:
     "Cómo se construyen los datos del tablero de dengue: fuentes oficiales, definiciones, cálculos y limitaciones.",
+  alternates: { canonical: "/metodologia" },
 };
 
 const sources = [
@@ -156,7 +161,7 @@ export default function MethodologyPage() {
               "Un caso notificado no equivale a una persona única: el dataset histórico no permite deduplicar.",
               "Las semanas sin registros no se rellenan con cero; pueden reflejar subnotificación.",
               "La incidencia usa población INEI 2024 y puede diferir levemente de la publicada por el CDC.",
-              "La composición por edad y sexo de 2026 no está desagregada por departamento en la fuente semanal.",
+              `La composición por edad y sexo de ${data.meta.year} no está desagregada por departamento en la fuente semanal.`,
               "El histórico abierto no incluye Huancavelica ni Tacna; se muestran como 'sin histórico', no como cero casos.",
               "El tablero no es una herramienta de diagnóstico ni de predicción epidemiológica.",
             ].map((item) => (

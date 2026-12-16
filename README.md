@@ -64,7 +64,7 @@ etl/
   run.sh                       # pipeline completo
 public/
   data/dashboard.json          # dataset del tablero
-  data/casos-2026.csv          # exportación
+  data/casos-actual.csv       # exportación
   maplibre/                    # worker estático de MapLibre
 ```
 
@@ -73,7 +73,7 @@ public/
 1. **Histórico:** consulta la API CKAN, descarga el CSV y agrega casos por departamento, semana, edad y sexo (2018–2025).
 2. **Actualidad:** abre la app Shiny de la sala situacional con Playwright, lee las tablas reactable y las opciones de los gráficos ECharts, y guarda un snapshot en `data/raw/sala_2026.json`.
 3. **Construcción:** normaliza ubigeos y nombres, calcula incidencia y letalidad, valida que la suma regional coincida con el total nacional y escribe `public/data/dashboard.json`.
-4. **Publicación:** GitHub Actions ejecuta el pipeline cada lunes y hace commit de los datos; Vercel reconstruye el sitio.
+4. **Publicación:** GitHub Actions ejecuta el pipeline cada lunes, abre un PR con los datos y lo mergea automáticamente; Vercel reconstruye el sitio. Si el corte tiene más de 21 días, el workflow emite un aviso.
 
 Si la sala situacional no responde, el build usa el último snapshot versionado y el tablero sigue funcionando.
 
@@ -83,7 +83,7 @@ Si la sala situacional no responde, el build usa el último snapshot versionado 
 - `GET /api/regions` — todas las regiones con sus indicadores.
 - `GET /api/regions?ubigeo=13` — una región (ej. La Libertad).
 - `GET /data/dashboard.json` — dataset completo usado por el tablero.
-- `GET /data/casos-2026.csv` — exportación del corte actual.
+- `GET /data/casos-actual.csv` — exportación del corte actual.
 
 ## Despliegue en Vercel
 
@@ -95,10 +95,11 @@ Si la sala situacional no responde, el build usa el último snapshot versionado 
 
 ```bash
 npm run lint
+npm test
 npm run build
 ```
 
-El build genera el tablero, la metodología, las APIs y las 25 fichas regionales como rutas estáticas (las fichas se prerenderizan).
+El build genera el tablero, la metodología, las APIs y las 25 fichas regionales como rutas estáticas (las fichas se prerenderizan). Los tests unitarios cubren las métricas y los formateadores.
 
 ## Limitaciones
 

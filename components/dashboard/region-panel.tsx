@@ -8,9 +8,10 @@ type Props = {
   region: Region;
   rank: number;
   totalRegions: number;
+  year: number;
 };
 
-export function RegionPanel({ region, rank, totalRegions }: Props) {
+export function RegionPanel({ region, rank, totalRegions, year }: Props) {
   const clinical = region.clinical;
   const totalClinical = clinical
     ? clinical.withoutWarning + clinical.withWarning + clinical.severe
@@ -98,7 +99,7 @@ export function RegionPanel({ region, rank, totalRegions }: Props) {
       {clinical && totalClinical > 0 ? (
         <div className="mt-5">
           <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
-            Formas clínicas 2026
+            Formas clínicas {year}
           </p>
           <div className="mt-2 space-y-2">
             {rows.map((row) => (

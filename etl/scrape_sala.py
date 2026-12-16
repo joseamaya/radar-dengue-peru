@@ -6,7 +6,7 @@ Extrae la Sala Situacional de Enfermedades Metaxénicas del CDC Perú
 La app no tiene API pública. Usamos un navegador headless para leer las
 tablas reactable y las opciones de los gráficos ECharts que la propia app
 ya renderizó. Si la app cambia o está caída, el build usa el último
-snapshot versionado en data/processed.
+snapshot versionado en data/raw/sala_2026.json.
 """
 
 from __future__ import annotations
@@ -150,18 +150,60 @@ def main() -> int:
         body_text = page.inner_text("body")
         browser.close()
 
-    # Fecha de corte y semana epidemiológica visibles en la app.
-    week_match = re.search(r"SE\s*(\d{1,2})", body_text)
-    date_match = re.search(r"(\d{1,2}-\d{1,2}-\d{4})", body_text)
+    # Snapshot previo: sirve para no perder datos si la app no respondió del todo.
+    previous: dict = {}
+    if RAW.exists():
+        try:
+            previous = json.loads(RAW.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            previous = {}
+
+    # Fecha de corte y semana epidemiológica visibles en la app. Se buscan
+    # junto a su etiqueta para no confundirlas con otras fechas del tablero.
+    date_re = r"(\d{1,2})[-/](\d{1,2})[-/](\d{4})"
+    week_match = re.search(
+        r"(?:semana\s*epidemiol[oó]gica|SE)[^\d]{0,15}(\d{1,2})", body_text, re.I
+    ) or re.search(r"SE\s*(\d{1,2})", body_text)
+    date_match = re.search(
+        r"(?:corte|fecha|actualizaci[oó]n|datos)[^\d]{0,60}" + date_re, body_text, re.I
+    ) or re.search(date_re, body_text)
+
     cutoff = None
     if date_match:
-        day, month, year = date_match.group(1).split("-")
-        cutoff = f"{year}-{int(month):02d}-{int(day):02d}"
+        first, second, year = int(date_match.group(1)), int(date_match.group(2)), date_match.group(3)
+        day, month = first, second
+        # La app usa dd-mm-yyyy; si viene mm-dd-yyyy, se corrige solo.
+        if month > 12 and day <= 12:
+            day, month = month, day
+        if 1 <= month <= 12 and 1 <= day <= 31:
+            cutoff = f"{year}-{month:02d}-{day:02d}"
+
+    week = int(week_match.group(1)) if week_match else None
+    if week is not None and not (1 <= week <= 53):
+        week = None
+
+    if week is None and previous.get("epidemiologicalWeek"):
+        week = previous["epidemiologicalWeek"]
+        print("Aviso: no se leyó la semana; se conserva la del snapshot previo.", file=sys.stderr)
+    if cutoff is None and previous.get("cutoffDate"):
+        cutoff = previous["cutoffDate"]
+        print("Aviso: no se leyó la fecha de corte; se conserva la del snapshot previo.", file=sys.stderr)
+
+    # Completar tablas/gráficos faltantes con el snapshot previo.
+    for key, prev_value in (previous.get("tables") or {}).items():
+        if not (tables.get(key) or {}).get("rows") and prev_value:
+            tables[key] = prev_value
+            print(f"Aviso: se conserva la tabla previa '{key}'.", file=sys.stderr)
+    charts_prev = previous.get("charts") or {}
+    for key, prev_value in charts_prev.items():
+        if charts.get(key) is None and prev_value is not None:
+            charts[key] = prev_value
+            print(f"Aviso: se conserva el gráfico previo '{key}'.", file=sys.stderr)
 
     payload = {
         "scrapedAt": datetime.now(timezone.utc).isoformat(),
         "url": URL,
-        "epidemiologicalWeek": int(week_match.group(1)) if week_match else None,
+        "epidemiologicalWeek": week,
         "cutoffDate": cutoff,
         "tables": tables,
         "charts": charts,
@@ -171,15 +213,10 @@ def main() -> int:
     def comparable(data: dict) -> dict:
         return {key: value for key, value in data.items() if key != "scrapedAt"}
 
-    if RAW.exists():
-        try:
-            previous = json.loads(RAW.read_text(encoding="utf-8"))
-            if comparable(previous) == comparable(payload):
-                print("Sin cambios en la sala situacional; se conserva el snapshot.")
-                print(f"   semana={payload['epidemiologicalWeek']} corte={payload['cutoffDate']}")
-                return 0
-        except (OSError, ValueError):
-            pass
+    if previous and comparable(previous) == comparable(payload):
+        print("Sin cambios en la sala situacional; se conserva el snapshot.")
+        print(f"   semana={payload['epidemiologicalWeek']} corte={payload['cutoffDate']}")
+        return 0
 
     tmp = RAW.with_suffix(".tmp")
     tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")

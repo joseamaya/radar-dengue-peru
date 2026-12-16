@@ -21,6 +21,16 @@ const YEAR_COLORS: Record<number, string> = {
 
 const baseText = { fontFamily: FONT, color: "#334155" };
 
+/** Color de una serie anual; el año del corte se destaca. */
+function yearColor(year: number, currentYear: number): string {
+  if (year === currentYear) return "#0f766e";
+  return YEAR_COLORS[year] ?? "#94a3b8";
+}
+
+function latestYear(years: number[]): number {
+  return years.length ? Math.max(...years) : 0;
+}
+
 function tooltipStyle() {
   return {
     backgroundColor: "#0f172a",
@@ -37,6 +47,10 @@ export function buildTrendOption(
   mode: "weekly" | "cumulative",
 ): EChartsOption {
   const weeks = Array.from({ length: 53 }, (_, i) => i + 1);
+  const currentYear = latestYear([
+    ...national.weekly.map((row) => row.year),
+    ...national.cumulativeWeekly.map((row) => row.year),
+  ]);
   const series =
     mode === "weekly"
       ? years.map((year) => {
@@ -51,10 +65,10 @@ export function buildTrendOption(
             symbol: "circle",
             symbolSize: 5,
             data: weeks.map((week) => map.get(week) ?? null),
-            lineStyle: { width: year === 2026 ? 3.2 : 1.8, color: YEAR_COLORS[year] },
-            itemStyle: { color: YEAR_COLORS[year] },
+            lineStyle: { width: year === currentYear ? 3.2 : 1.8, color: yearColor(year, currentYear) },
+            itemStyle: { color: yearColor(year, currentYear) },
             areaStyle:
-              year === 2026
+              year === currentYear
                 ? {
                     color: {
                       type: "linear" as const,
@@ -86,10 +100,10 @@ export function buildTrendOption(
               smooth: true,
               showSymbol: false,
               data: weeks.map((week) => map.get(week) ?? null),
-              lineStyle: { width: year === 2026 ? 3.2 : 1.8, color: YEAR_COLORS[year] },
-              itemStyle: { color: YEAR_COLORS[year] },
+              lineStyle: { width: year === currentYear ? 3.2 : 1.8, color: yearColor(year, currentYear) },
+              itemStyle: { color: yearColor(year, currentYear) },
               areaStyle:
-                year === 2026
+                year === currentYear
                   ? {
                       color: {
                         type: "linear" as const,
@@ -110,7 +124,7 @@ export function buildTrendOption(
 
   return {
     textStyle: baseText,
-    color: years.map((year) => YEAR_COLORS[year]),
+    color: years.map((year) => yearColor(year, currentYear)),
     tooltip: {
       trigger: "axis",
       ...tooltipStyle(),
@@ -368,6 +382,7 @@ export function buildDonutOption(
 }
 
 export function buildYearlyOption(national: National): EChartsOption {
+  const currentYear = latestYear(national.yearly.map((row) => row.year));
   return {
     textStyle: baseText,
     tooltip: {
@@ -412,7 +427,7 @@ export function buildYearlyOption(national: National): EChartsOption {
           value: row.cases,
           itemStyle: {
             borderRadius: [6, 6, 0, 0],
-            color: row.year === 2026 ? "#0f766e" : "#99f6e4",
+            color: row.year === currentYear ? "#0f766e" : "#99f6e4",
           },
         })),
       },
@@ -430,7 +445,8 @@ export function buildYearlyOption(national: National): EChartsOption {
   };
 }
 
-export function buildRegionYearOption(region: Region): EChartsOption {
+export function buildRegionYearOption(region: Region, week?: number): EChartsOption {
+  const currentYear = latestYear(region.yearly.map((row) => row.year));
   return {
     textStyle: baseText,
     tooltip: {
@@ -468,19 +484,19 @@ export function buildRegionYearOption(region: Region): EChartsOption {
           value: row.cases,
           itemStyle: {
             borderRadius: [5, 5, 0, 0],
-            color: row.year === 2026 ? "#0f766e" : "#cbd5e1",
+            color: row.year === currentYear ? "#0f766e" : "#cbd5e1",
           },
         })),
       },
       {
-        name: "Hasta la SE 46",
+        name: week ? `Hasta la SE ${week}` : "Hasta la SE de corte",
         type: "bar",
         barWidth: 20,
         data: region.yearly.map((row) => ({
           value: row.casesToWeek,
           itemStyle: {
             borderRadius: [5, 5, 0, 0],
-            color: row.year === 2026 ? "#f59e0b" : "#fcd34d",
+            color: row.year === currentYear ? "#f59e0b" : "#fcd34d",
           },
         })),
       },
