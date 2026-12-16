@@ -605,7 +605,7 @@ export function Dashboard() {
               <SectionHeader
                 eyebrow="Comparación anual"
                 title="Casos y defunciones por año"
-                description="Casos notificados y defunciones acumuladas. 2026 corresponde al corte de la SE 46."
+                description={`Casos notificados y defunciones acumuladas. ${meta.year} corresponde al corte de la SE ${meta.week}.`}
               />
             </div>
             <div className="p-3 sm:p-4">
